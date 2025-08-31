@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevWorkspace - Ambiente de Desenvolvimento Java com IA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600&family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .code-font {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        
+        .sidebar {
+            background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+        }
+        
+        .main-content {
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            min-height: 100vh;
+        }
+        
+        .code-editor {
+            background: #1e1e1e;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        
+        .task-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            transition: all 0.3s ease;
+            border-left: 4px solid #3b82f6;
+            cursor: pointer;
+        }
+        
+        .task-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        
+        .task-card.active {
+            border-left-color: #f59e0b;
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+        }
+        
+        .task-card.completed {
+            border-left-color: #10b981;
+            background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+        }
+        
+        .notification {
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+            border-radius: 8px;
+            animation: slideIn 0.5s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        .profile-section {
+            background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+            border-radius: 16px;
+        }
+        
+        .status-badge {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        .ai-chat {
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+            border-radius: 16px;
+        }
+        
+        .typing-indicator {
+            animation: typing 1.5s infinite;
+        }
+        
+        @keyframes typing {
+            0%, 60%, 100% { opacity: 0.3; }
+            30% { opacity: 1; }
+        }
+        
+        .code-completion {
+            background: #0d1117;
+            border: 1px solid #30363d;
+        }
+        
+        .progress-ring {
+            transform: rotate(-90deg);
+        }
+        
+        .modal {
+            backdrop-filter: blur(10px);
+        }
+        
+        .syntax-highlight .keyword { color: #569cd6; }
+        .syntax-highlight .string { color: #ce9178; }
+        .syntax-highlight .comment { color: #6a9955; }
+        .syntax-highlight .annotation { color: #dcdcaa; }
+        .syntax-highlight .type { color: #4ec9b0; }
+        .syntax-highlight .method { color: #dcdcaa; }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Sidebar -->
+    <div class="fixed left-0 top-0 h-full w-64 sidebar z-30">
+        <div class="p-6">
+            <!-- Profile Section -->
+            <div class="profile-section p-4 mb-6 text-white">
+                <div class="flex items-center space-x-3 mb-3">
+                    <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/37fa761d-26f9-44bf-9d4d-e02509eaeac4.png" alt="Professional headshot of a young female Java developer with friendly smile, wearing business casual attire in modern office setting" class="w-12 h-12 rounded-full border-2 border-white">
+                    <div>
+                        <h3 class="font-semibold">Ana Silva</h3>
+                        <p class="text-sm opacity-90">Java Developer Jr.</p>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-2">
+                        <div class="status-badge w-3 h-3 rounded-full"></div>
+                        <span class="text-sm">Codando</span>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-xs opacity-75">XP Hoje</div>
+                        <div class="font-bold text-yellow-300" id="daily-xp">0</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Navigation -->
+            <nav class="space-y-2">
+                <a href="#" class="nav-item flex items-center space-x-3 px-4 py-3 text-gray-300 hover:text-white hover:bg-slate-700 rounded-lg transition-all active" data-section="dashboard">
+                    <i class="fas fa-home w-5"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="#" class="nav-item flex items-center space-x-3 px-4 py-3 text-gray-300 hover:text-white hover:bg-slate-700 rounded-lg transition-all" data-section="tasks">
+                    <i class="fas fa-tasks w-5"></i>
+                    <span>Tarefas Java</span>
+                    <span class="bg-red-500 text-white text-xs px-2 py-1 rounded-full ml-auto" id="pending-tasks">3</span>
+                </a>
+                <a href="#" class="nav-item flex items-center space-x-3 px-4 py-3 text-gray-300 hover:text-white hover:bg-slate-700 rounded-lg transition-all" data-section="code">
+                    <i class="fas fa-code w-5"></i>
+                    <span>Editor + IA</span>
+                </a>
+                <a href="#" class="nav-item flex items-center space-x-3 px-4 py-3 text-gray-300 hover:text-white hover:bg-slate-700 rounded-lg transition-all" data-section="ai-helper">
+                    <i class="fas fa-robot w-5"></i>
+                    <span>Assistente IA</span>
+                </a>
+                <a href="#" class="nav-item flex items-center space-x-3 px-4 py-3 text-gray-300 hover:text-white hover:bg-slate-700 rounded-lg transition-all" data-section="progress">
+                    <i class="fas fa-chart-line w-5"></i>
+                    <span>Progresso</span>
+                </a>
+            </nav>
+            
+            <!-- AI Status -->
+            <div class="mt-8 ai-chat p-4 text-white">
+                <div class="flex items-center space-x-2 mb-2">
+                    <i class="fas fa-robot"></i>
+                    <span class="font-semibold">JavaBot IA</span>
+                    <div class="w-2 h-2 bg-green-400 rounded-full"></div>
+                </div>
+                <p class="text-sm opacity-90">Pronta para ajudar com Java!</p>
+                <button onclick="openAIChat()" class="mt-2 bg-white bg-opacity-20 px-3 py-1 rounded text-sm hover:bg-opacity-30 transition-all">
+                    Chat Rápido
+                </button>
+            </div>
+            
+            <!-- Quick Stats -->
+            <div class="mt-6 space-y-3">
+                <div class="bg-slate-700 rounded-lg p-3">
+                    <div class="flex justify-between items-center text-gray-300">
+                        <span class="text-sm">Tarefas Concluídas</span>
+                        <span class="font-bold text-green-400" id="completed-count">0</span>
+                    </div>
+                </div>
+                <div class="bg-slate-700 rounded-lg p-3">
+                    <div class="flex justify-between items-center text-gray-300">
+                        <span class="text-sm">Streak Diário</span>
+                        <span class="font-bold text-orange-400" id="daily-streak">1</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="ml-64 main-content">
+        <!-- Header -->
+        <header class="bg-white shadow-sm border-b p-4">
+            <div class="flex justify-between items-center">
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-800">Bom dia, Ana!</h1>
+                    <p class="text-gray-600">Vamos resolver alguns desafios Java hoje?</p>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button onclick="openAIChat()" class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-colors">
+                        <i class="fas fa-robot mr-2"></i>
+                        Chamar IA
+                    </button>
+                    <div class="relative">
+                        <i class="fas fa-bell text-gray-500 text-xl cursor-pointer hover:text-blue-500 transition-colors"></i>
+                        <div class="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full"></div>
+                    </div>
+                    <div class="flex items-center space-x-2 text-sm text-gray-600">
+                        <i class="fas fa-clock"></i>
+                        <span id="current-time"></span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Content Sections -->
+        <div class="p-6">
+            <!-- Dashboard Section -->
+            <section id="dashboard-section" class="content-section">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+                    <!-- Today's Challenges -->
+                    <div class="lg:col-span-2">
+                        <div class="bg-white rounded-2xl p-6 shadow-sm">
+                            <h3 class="text-xl font-semibold mb-4 flex items-center">
+                                <i class="fas fa-trophy text-yellow-500 mr-2"></i>
+                                Desafios de Hoje
+                            </h3>
+                            <div class="space-y-4">
+                                <div class="flex items-center justify-between p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg">
+                                    <div>
+                                        <h4 class="font-semibold text-gray-800">Implementar ArrayList Customizado</h4>
+                                        <p class="text-sm text-gray-600">Criar estrutura de dados dinâmica</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <div class="text-2xl font-bold text-blue-500">+150 XP</div>
+                                        <div class="text-sm text-gray-500">Dificuldade: Média</div>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-center justify-between p-4 bg-gradient-to-r from-green-50 to-emerald-50 rounded-lg">
+                                    <div>
+                                        <h4 class="font-semibold text-gray-800">Resolver Bug na Validação</h4>
+                                        <p class="text-sm text-gray-600">Encontrar e corrigir erro em UserValidator</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <div class="text-2xl font-bold text-green-500">+75 XP</div>
+                                        <div class="text-sm text-gray-500">Dificuldade: Fácil</div>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-center justify-between p-4 bg-gradient-to-r from-purple-50 to-violet-50 rounded-lg">
+                                    <div>
+                                        <h4 class="font-semibold text-gray-800">Otimizar Query JPA</h4>
+                                        <p class="text-sm text-gray-600">Melhorar performance de consulta</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <div class="text-2xl font-bold text-purple-500">+200 XP</div>
+                                        <div class="text-sm text-gray-500">Dificuldade: Difícil</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- AI Suggestions -->
+                    <div class="space-y-4">
+                        <div class="bg-white rounded-2xl p-6 shadow-sm">
+                            <h3 class="text-lg font-semibold mb-4 flex items-center">
+                                <i class="fas fa-lightbulb text-yellow-500 mr-2"></i>
+                                Dicas da IA
+                            </h3>
+                            <div class="space-y-3">
+                                <div class="p-3 bg-blue-50 rounded-lg">
+                                    <p class="text-sm text-gray-700">💡 Use streams para simplificar operações em listas</p>
+                                </div>
+                                <div class="p-3 bg-green-50 rounded-lg">
+                                    <p class="text-sm text-gray-700">🚀 Implemente testes unitários primeiro (TDD)</p>
+                                </div>
+                                <div class="p-3 bg-purple-50 rounded-lg">
+                                    <p class="text-sm text-gray-700">⚡ Use @Transactional para operações de BD</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white rounded-2xl p-6 shadow-sm">
+                            <h3 class="text-lg font-semibold mb-4">Progresso Semanal</h3>
+                            <div class="relative w-24 h-24 mx-auto">
+                                <svg class="progress-ring w-24 h-24">
+                                    <circle cx="48" cy="48" r="40" stroke="#e5e7eb" stroke-width="8" fill="none"/>
+                                    <circle cx="48" cy="48" r="40" stroke="#3b82f6" stroke-width="8" fill="none" 
+                                            stroke-dasharray="251.2" stroke-dashoffset="125.6" 
+                                            style="transition: stroke-dashoffset 1s ease-in-out"/>
+                                </svg>
+                                <div class="absolute inset-0 flex items-center justify-center">
+                                    <span class="text-xl font-bold text-blue-500" id="week-progress">50%</span>
+                                </div>
+                            </div>
+                            <p class="text-center text-sm text-gray-600 mt-2">3 de 6 tarefas concluídas</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tasks Section -->
+            <section id="tasks-section" class="content-section hidden">
+                <div class="mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-2">Tarefas Java Interativas</h2>
+                    <p class="text-gray-600">Clique em uma tarefa para começar a resolver com ajuda da IA</p>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Active Tasks -->
+                    <div>
+                        <h3 class="text-xl font-semibold mb-4 flex items-center">
+                            <i class="fas fa-play text-blue-500 mr-2"></i>
+                            Tarefas Disponíveis
+                        </h3>
+                        <div class="space-y-4" id="available-tasks">
+                            <!-- Tasks will be populated by JavaScript -->
+                        </div>
+                    </div>
+
+                    <!-- Completed Tasks -->
+                    <div>
+                        <h3 class="text-xl font-semibold mb-4 flex items-center">
+                            <i class="fas fa-check-circle text-green-500 mr-2"></i>
+                            Concluídas Hoje
+                        </h3>
+                        <div class="space-y-4" id="completed-tasks">
+                            <!-- Completed tasks will appear here -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Code Editor Section -->
+            <section id="code-section" class="content-section hidden">
+                <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                    <div class="xl:col-span-2">
+                        <div class="code-editor p-6">
+                            <div class="flex items-center justify-between mb-4 text-gray-300">
+                                <div class="flex items-center space-x-4">
+                                    <div class="flex space-x-2">
+                                        <div class="w-3 h-3 bg-red-500 rounded-full"></div>
+                                        <div class="w-3 h-3 bg-yellow-500 rounded-full"></div>
+                                        <div class="w-3 h-3 bg-green-500 rounded-full"></div>
+                                    </div>
+                                    <span class="code-font text-sm" id="current-file">UserService.java</span>
+                                </div>
+                                <div class="flex items-center space-x-3 text-sm">
+                                    <button onclick="runCode()" class="bg-green-600 px-3 py-1 rounded hover:bg-green-700">
+                                        <i class="fas fa-play mr-1"></i> Executar
+                                    </button>
+                                    <button onclick="getAIHelp()" class="bg-blue-600 px-3 py-1 rounded hover:bg-blue-700">
+                                        <i class="fas fa-robot mr-1"></i> Pedir Ajuda
+                                    </button>
+                                    <span><i class="fas fa-save mr-1"></i> Auto-save</span>
+                                </div>
+                            </div>
+                            <div class="code-font text-sm text-gray-300 bg-gray-900 p-4 rounded-lg h-96 overflow-y-auto" id="code-content">
+                                <div class="syntax-highlight">
+                                    <span class="annotation">@Service</span><br>
+                                    <span class="keyword">public class</span> <span class="type">UserService</span> {<br><br>
+                                    
+                                        <span class="annotation">@Autowired</span><br>
+                                        <span class="keyword">private</span> <span class="type">UserRepository</span> userRepository;<br><br>
+                                    
+                                        <span class="keyword">public</span> <span class="type">List</span><<span class="type">User</span>> <span class="method">getAllUsers</span>() {<br>
+                                            <span class="comment">// TODO: Implementar validação e paginação</span><br>
+                                            <span class="keyword">return</span> userRepository.<span class="method">findAll</span>();<br>
+                                        }<br><br>
+                                    
+                                        <span class="keyword">public</span> <span class="type">User</span> <span class="method">createUser</span>(<span class="type">User</span> user) {<br>
+                                            <span class="comment">// TODO: Adicionar validação de CPF</span><br>
+                                            <span class="keyword">if</span> (user.getEmail() == <span class="keyword">null</span>) {<br>
+                                                <span class="keyword">throw new</span> <span class="type">IllegalArgumentException</span>(<span class="string">"Email é obrigatório"</span>);<br>
+                                            }<br>
+                                            <span class="keyword">return</span> userRepository.<span class="method">save</span>(user);<br>
+                                        }<br>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- AI Code Assistant -->
+                    <div class="space-y-4">
+                        <div class="bg-white rounded-2xl p-6 shadow-sm">
+                            <h3 class="text-lg font-semibold mb-4 flex items-center">
+                                <i class="fas fa-robot text-blue-500 mr-2"></i>
+                                Assistente IA
+                            </h3>
+                            <div class="space-y-3 h-64 overflow-y-auto mb-4" id="ai-suggestions">
+                                <div class="p-3 bg-blue-50 rounded-lg">
+                                    <p class="text-sm font-medium text-blue-800">💡 Sugestão:</p>
+                                    <p class="text-sm text-gray-700">Use @Valid para validação automática do objeto User</p>
+                                </div>
+                                <div class="p-3 bg-yellow-50 rounded-lg">
+                                    <p class="text-sm font-medium text-yellow-800">⚠️ Atenção:</p>
+                                    <p class="text-sm text-gray-700">Adicione tratamento de exceção para operações de BD</p>
+                                </div>
+                            </div>
+                            <button onclick="getCodeSuggestion()" class="w-full bg-blue-500 text-white py-2 rounded-lg hover:bg-blue-600">
+                                Obter Sugestão de Código
+                            </button>
+                        </div>
+                        
+                        <div class="bg-white rounded-2xl p-6 shadow-sm">
+                            <h3 class="text-lg font-semibold mb-4">Console de Saída</h3>
+                            <div class="bg-gray-900 text-green-400 p-4 rounded-lg h-32 overflow-y-auto code-font text-sm" id="console-output">
+                                <div>$ Pronto para execução...</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- AI Helper Section -->
+            <section id="ai-helper-section" class="content-section hidden">
+                <div class="max-w-4xl mx-auto">
+                    <div class="bg-white rounded-2xl p-6 shadow-sm">
+                        <h2 class="text-2xl font-bold text-gray-800 mb-6 flex items-center">
+                            <i class="fas fa-robot text-blue-500 mr-3"></i>
+                            JavaBot - Seu Assistente de Desenvolvimento
+                        </h2>
+                        
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+                            <button onclick="askQuestion('Como implementar paginação no Spring?')" class="p-4 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors text-left">
+                                <i class="fas fa-question-circle text-blue-500 mb-2"></i>
+                                <h4 class="font-semibold">Dúvidas Spring</h4>
+                                <p class="text-sm text-gray-600">Tire dúvidas sobre Spring Boot e JPA</p>
+                            </button>
+                            
+                            <button onclick="askQuestion('Me ajude a debuggar este código Java')" class="p-4 bg-green-50 rounded-lg hover:bg-green-100 transition-colors text-left">
+                                <i class="fas fa-bug text-green-500 mb-2"></i>
+                                <h4 class="font-semibold">Debug de Código</h4>
+                                <p class="text-sm text-gray-600">Encontre e corrija bugs no seu código</p>
+                            </button>
+                            
+                            <button onclick="askQuestion('Qual é a melhor prática para validação em Java?')" class="p-4 bg-purple-50 rounded-lg hover:bg-purple-100 transition-colors text-left">
+                                <i class="fas fa-lightbulb text-purple-500 mb-2"></i>
+                                <h4 class="font-semibold">Boas Práticas</h4>
+                                <p class="text-sm text-gray-600">Aprenda padrões e melhores práticas</p>
+                            </button>
+                        </div>
+                        
+                        <div class="h-96 overflow-y-auto border border-gray-200 rounded-lg p-4 mb-4" id="ai-chat-history">
+                            <div class="flex items-start space-x-3 mb-4">
+                                <div class="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-robot text-white text-sm"></i>
+                                </div>
+                                <div class="bg-blue-50 rounded-lg p-3 max-w-md">
+                                    <p class="text-sm">Olá Ana! Sou o JavaBot, seu assistente pessoal para desenvolvimento Java. Em que posso ajudar hoje?</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="flex space-x-3">
+                            <input type="text" id="ai-input" placeholder="Digite sua pergunta sobre Java, Spring, ou programação..." 
+                                   class="flex-1 border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-blue-500"
+                                   onkeypress="if(event.key==='Enter') sendMessage()">
+                            <button onclick="sendMessage()" class="bg-blue-500 text-white px-6 py-2 rounded-lg hover:bg-blue-600 transition-colors">
+                                <i class="fas fa-paper-plane"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Progress Section -->
+            <section id="progress-section" class="content-section hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white rounded-2xl p-6 shadow-sm">
+                        <h3 class="text-xl font-semibold mb-6">Estatísticas de Desenvolvimento</h3>
+                        <div class="space-y-6">
+                            <div>
+                                <div class="flex justify-between mb-2">
+                                    <span class="text-sm font-medium">Java Fundamentals</span>
+                                    <span class="text-sm text-gray-500">85%</span>
+                                </div>
+                                <div class="w-full bg-gray-200 rounded-full h-3">
+                                    <div class="bg-blue-500 h-3 rounded-full" style="width: 85%"></div>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <div class="flex justify-between mb-2">
+                                    <span class="text-sm font-medium">Spring Framework</span>
+                                    <span class="text-sm text-gray-500">70%</span>
+                                </div>
+                                <div class="w-full bg-gray-200 rounded-full h-3">
+                                    <div class="bg-green-500 h-3 rounded-full" style="width: 70%"></div>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <div class="flex justify-between mb-2">
+                                    <span class="text-sm font-medium">Algoritmos e Estruturas</span>
+                                    <span class="text-sm text-gray-500">60%</span>
+                                </div>
+                                <div class="w-full bg-gray-200 rounded-full h-3">
+                                    <div class="bg-yellow-500 h-3 rounded-full" style="width: 60%"></div>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <div class="flex justify-between mb-2">
+                                    <span class="text-sm font-medium">Testes Unitários</span>
+                                    <span class="text-sm text-gray-500">45%</span>
+                                </div>
+                                <div class="w-full bg-gray-200 rounded-full h-3">
+                                    <div class="bg-purple-500 h-3 rounded-full" style="width: 45%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-2xl p-6 shadow-sm">
+                        <h3 class="text-xl font-semibold mb-6">Conquistas Recentes</h3>
+                        <div class="space-y-4">
+                            <div class="flex items-center space-x-4 p-3 bg-yellow-50 rounded-lg">
+                                <div class="w-12 h-12 bg-yellow-500 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-trophy text-white"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-semibold">Primeira API REST</h4>
+                                    <p class="text-sm text-gray-600">Criou sua primeira API com Spring Boot</p>
+                                </div>
+                            </div>
+                            
+                            <div class="flex items-center space-x-4 p-3 bg-green-50 rounded-lg">
+                                <div class="w-12 h-12 bg-green-500 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-bug text-white"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-semibold">Bug Hunter</h4>
+                                    <p class="text-sm text-gray-600">Resolveu 10 bugs críticos</p>
+                                </div>
+                            </div>
+                            
+                            <div class="flex items-center space-x-4 p-3 bg-blue-50 rounded-lg">
+                                <div class="w-12 h-12 bg-blue-500 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-code text-white"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-semibold">Clean Coder</h4>
+                                    <p class="text-sm text-gray-600">Código aprovado em code review</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- Task Modal -->
+    <div id="task-modal" class="fixed inset-0 bg-black bg-opacity-50 modal hidden z-50 flex items-center justify-center">
+        <div class="bg-white rounded-2xl p-8 max-w-4xl w-full mx-4 max-h-screen overflow-y-auto">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-800" id="modal-title">Título da Tarefa</h2>
+                <button onclick="closeTaskModal()" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div>
+                    <h3 class="text-lg font-semibold mb-4">Descrição da Tarefa</h3>
+                    <div id="modal-description" class="text-gray-700 mb-6">
+                        <!-- Task description will be populated here -->
+                    </div>
+                    
+                    <h3 class="text-lg font-semibold mb-4">Critérios de Aceitação</h3>
+                    <ul id="modal-criteria" class="space-y-2 text-gray-700">
+                        <!-- Acceptance criteria will be populated here -->
+                    </ul>
+                </div>
+                
+                <div>
+                    <h3 class="text-lg font-semibold mb-4">Ajuda da IA</h3>
+                    <div class="bg-blue-50 p-4 rounded-lg mb-4">
+                        <div id="modal-ai-help">
+                            <!-- AI help will be populated here -->
+                        </div>
+                    </div>
+                    
+                    <div class="flex space-x-3">
+                        <button onclick="startTask()" class="flex-1 bg-green-500 text-white py-3 px-6 rounded-lg hover:bg-green-600 transition-colors">
+                            <i class="fas fa-play mr-2"></i>
+                            Começar Tarefa
+                        </button>
+                        <button onclick="getMoreHelp()" class="bg-blue-500 text-white py-3 px-6 rounded-lg hover:bg-blue-600 transition-colors">
+                            <i class="fas fa-robot mr-2"></i>
+                            Mais Ajuda
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notifications -->
+    <div id="notifications" class="fixed top-4 right-4 z-50 space-y-2"></div>
+
+    <script>
+        // Global variables
+        let currentXP = 0;
+        let completedTasksCount = 0;
+        let currentTask = null;
+        
+        // Task database
+        const tasks = [
+            {
+                id: 1,
+                title: "Implementar Validação de CPF",
+                description: "Criar um método estático na classe UserValidator para validar CPF brasileiro usando o algoritmo oficial.",
+                difficulty: "Média",
+                xp: 150,
+                criteria: [
+                    "Método deve ser estático e público",
+                    "Validar formato (xxx.xxx.xxx-xx)",
+                    "Verificar dígitos verificadores",
+                    "Retornar boolean true/false",
+                    "Tratar casos especiais (11111111111, etc.)"
+                ],
+                aiHelp: "💡 O algoritmo de CPF usa multiplicação e módulo 11. Primeiro valide o formato, depois calcule os dígitos verificadores.",
+                solution: `public static boolean isValidCPF(String cpf) {
+    cpf = cpf.replaceAll("[^0-9]", "");
+    if (cpf.length() != 11) return false;
+    
+    // Calcula primeiro dígito
+    int sum = 0;
+    for (int i = 0; i < 9; i++) {
+        sum += Character.getNumericValue(cpf.charAt(i)) * (10 - i);
+    }
+    int digit1 = 11 - (sum % 11);
+    if (digit1 >= 10) digit1 = 0;
+    
+    // Calcula segundo dígito
+    sum = 0;
+    for (int i = 0; i < 10; i++) {
+        sum += Character.getNumericValue(cpf.charAt(i)) * (11 - i);
+    }
+    int digit2 = 11 - (sum % 11);
+    if (digit2 >= 10) digit2 = 0;
+    
+    return digit1 == Character.getNumericValue(cpf.charAt(9)) && 
+           digit2 == Character.getNumericValue(cpf.charAt(10));
+}`
+            },
+            {
+                id: 2,
+                title: "Corrigir Bug na Query JPA",
+                description: "Existe um bug na consulta de usuários por cidade. A query retorna dados duplicados.",
+                difficulty: "Fácil",
+                xp: 75,
+                criteria: [
+                    "Identificar a causa da duplicação",
+                    "Corrigir a query JPA",
+                    "Adicionar DISTINCT se necessário",
+                    "Testar com dados de exemplo",
+                    "Documentar a correção"
+                ],
+                aiHelp: "🔍 Verifique se há JOINs desnecessários na query. Use DISTINCT ou GROUP BY para evitar duplicatas.",
+                solution: `@Query("SELECT DISTINCT u FROM User u WHERE u.address.city = :city")
+List<User> findUsersByCity(@Param("city") String city);`
+            },
+            {
+                id: 3,
+                title: "Implementar Cache Redis",
+                description: "Adicionar cache Redis para melhorar performance das consultas de usuários mais acessados.",
+                difficulty: "Difícil",
+                xp: 200,
+                criteria: [
+                    "Configurar Redis no Spring Boot",
+                    "Adicionar @Cacheable nos métodos",
+                    "Definir TTL apropriado",
+                    "Implementar cache eviction",
+                    "Criar testes de cache"
+                ],
+                aiHelp: "⚡ Use @EnableCaching e configure Redis. Defina chaves de cache descritivas e TTL baseado no padrão de uso.",
+                solution: `@Cacheable(value = "users", key = "#id")
+public User getUserById(Long id) {
+    return userRepository.findById(id).orElse(null);
+}`
+            },
+            {
+                id: 4,
+                title: "Criar Endpoint de Relatório",
+                description: "Desenvolver endpoint REST que gera relatório de usuários cadastrados por período.",
+                difficulty: "Média",
+                xp: 175,
+                criteria: [
+                    "Criar endpoint GET /api/reports/users",
+                    "Aceitar parâmetros de data (início/fim)",
+                    "Retornar dados agregados (contagem, etc.)",
+                    "Implementar paginação",
+                    "Documentar no Swagger"
+                ],
+                aiHelp: "📊 Use @Query personalizada com BETWEEN para filtrar por data. Considere usar DTO para o response.",
+                solution: `@GetMapping("/reports/users")
+public ResponseEntity<UserReportDTO> getUserReport(
+    @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+    @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
+    
+    UserReportDTO report = userService.generateReport(startDate, endDate);
+    return ResponseEntity.ok(report);
+}`
+            },
+            {
+                id: 5,
+                title: "Implementar Testes Unitários",
+                description: "Criar testes unitários completos para a classe UserService usando JUnit 5 e Mockito.",
+                difficulty: "Média",
+                xp: 125,
+                criteria: [
+                    "Testar todos os métodos públicos",
+                    "Usar @Mock para dependências",
+                    "Cobrir cenários de sucesso e erro",
+                    "Atingir 90% de cobertura",
+                    "Usar assertions apropriadas"
+                ],
+                aiHelp: "🧪 Use @ExtendWith(MockitoExtension.class) e mock o repository. Teste comportamentos, não implementação.",
+                solution: `@ExtendWith(MockitoExtension.class)
+class UserServiceTest {
+    
+    @Mock
+    private UserRepository userRepository;
+    
+    @InjectMocks
+    private UserService userService;
+    
+    @Test
+    void shouldCreateUser() {
+        // Given
+        User user = new User("João", "joao@email.com");
+        when(userRepository.save(any(User.class))).thenReturn(user);
+        
+        // When
+        User result = userService.createUser(user);
+        
+        // Then
+        assertThat(result.getName()).isEqualTo("João");
+        verify(userRepository).save(user);
+    }
+}`
+            }
+        ];
+        
+        // Initialize the workspace
+        document.addEventListener('DOMContentLoaded', function() {
+            updateTime();
+            setInterval(updateTime, 1000);
+            
+            // Load tasks
+            loadTasks();
+            
+            // Navigation functionality
+            const navItems = document.querySelectorAll('.nav-item');
+            const sections = document.querySelectorAll('.content-section');
+            
+            navItems.forEach(item => {
+                item.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    
+                    // Remove active class from all nav items
+                    navItems.forEach(nav => nav.classList.remove('bg-slate-700', 'text-white'));
+                    navItems.forEach(nav => nav.classList.add('text-gray-300'));
+                    
+                    // Add active class to clicked item
+                    this.classList.remove('text-gray-300');
+                    this.classList.add('bg-slate-700', 'text-white');
+                    
+                    // Hide all sections
+                    sections.forEach(section => section.classList.add('hidden'));
+                    
+                    // Show selected section
+                    const targetSection = this.getAttribute('data-section') + '-section';
+                    document.getElementById(targetSection).classList.remove('hidden');
+                });
+            });
+            
+            // Welcome notification
+            setTimeout(() => {
+                showNotification('JavaBot está online e pronto para ajudar!', 'info', 'fas fa-robot');
+            }, 2000);
+            
+            // Auto-generate tips
+            setInterval(generateRandomTip, 45000);
+        });
+        
+        function updateTime() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('pt-BR', { 
+                hour: '2-digit', 
+                minute: '2-digit' 
+            });
+            document.getElementById('current-time').textContent = timeString;
+        }
+        
+        function loadTasks() {
+            const availableContainer = document.getElementById('available-tasks');
+            const pendingCount = document.getElementById('pending-tasks');
+            
+            availableContainer.innerHTML = '';
+            let pendingTasks = 0;
+            
+            tasks.forEach(task => {
+                if (!task.completed) {
+                    pendingTasks++;
+                    const taskElement = createTaskElement(task);
+                    availableContainer.appendChild(taskElement);
+                }
+            });
+            
+            pendingCount.textContent = pendingTasks;
+        }
+        
+        function createTaskElement(task) {
+            const div = document.createElement('div');
+            div.className = 'task-card p-4';
+            div.onclick = () => openTaskModal(task);
+            
+            const difficultyColors = {
+                'Fácil': 'bg-green-100 text-green-800',
+                'Média': 'bg-yellow-100 text-yellow-800',
+                'Difícil': 'bg-red-100 text-red-800'
+            };
+            
+            div.innerHTML = `
+                <div class="flex items-center justify-between mb-2">
+                    <h4 class="font-semibold text-gray-800">${task.title}</h4>
+                    <span class="${difficultyColors[task.difficulty]} px-2 py-1 rounded text-sm">${task.difficulty}</span>
+                </div>
+                <p class="text-gray-600 text-sm mb-3">${task.description}</p>
+                <div class="flex items-center justify-between">
+                    <span class="text-lg font-bold text-blue-500">+${task.xp} XP</span>
+                    <button class="text-blue-500 hover:text-blue-700">
+                        <i class="fas fa-play mr-1"></i> Resolver
+                    </button>
+                </div>
+            `;
+            
+            return div;
+        }
+        
+        function openTaskModal(task) {
+            currentTask = task;
+            document.getElementById('modal-title').textContent = task.title;
+            document.getElementById('modal-description').textContent = task.description;
+            document.getElementById('modal-ai-help').innerHTML = `<p class="text-sm">${task.aiHelp}</p>`;
+            
+            const criteriaList = document.getElementById('modal-criteria');
+            criteriaList.innerHTML = '';
+            task.criteria.forEach(criterion => {
+                const li = document.createElement('li');
+                li.innerHTML = `<i class="fas fa-check-circle text-green-500 mr-2"></i>${criterion}`;
+                criteriaList.appendChild(li);
+            });
+            
+            document.getElementById('task-modal').classList.remove('hidden');
+        }
+        
+        function closeTaskModal() {
+            document.getElementById('task-modal').classList.add('hidden');
+            currentTask = null;
+        }
+        
+        function startTask() {
+            if (!currentTask) return;
+            
+            closeTaskModal();
+            
+            // Switch to code editor
+            document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('bg-slate-700', 'text-white'));
+            document.querySelectorAll('.nav-item').forEach(nav => nav.classList.add('text-gray-300'));
+            document.querySelector('[data-section="code"]').classList.add('bg-slate-700', 'text-white');
+            document.querySelector('[data-section="code"]').classList.remove('text-gray-300');
+            
+            document.querySelectorAll('.content-section').forEach(section => section.classList.add('hidden'));
+            document.getElementById('code-section').classList.remove('hidden');
+            
+            // Update editor with task-specific code
+            document.getElementById('current-file').textContent = `${currentTask.title.replace(/\s+/g, '')}.java`;
+            
+            showNotification(`Tarefa iniciada: ${currentTask.title}`, 'info', 'fas fa-play');
+            
+            // Simulate AI suggestions for the current task
+            setTimeout(() => {
+                addAISuggestion(currentTask.aiHelp);
+            }, 2000);
+        }
+        
+        function completeTask() {
+            if (!currentTask) return;
+            
+            // Mark task as completed
+            currentTask.completed = true;
+            
+            // Update XP
+            currentXP += currentTask.xp;
+            document.getElementById('daily-xp').textContent = currentXP;
+            
+            // Update completed count
+            completedTasksCount++;
+            document.getElementById('completed-count').textContent = completedTasksCount;
+            
+            // Add to completed tasks
+            const completedContainer = document.getElementById('completed-tasks');
+            const completedElement = createCompletedTaskElement(currentTask);
+            completedContainer.appendChild(completedElement);
+            
+            // Reload available tasks
+            loadTasks();
+            
+            showNotification(`Parabéns! Tarefa concluída. +${currentTask.xp} XP!`, 'success', 'fas fa-trophy');
+            
+            // Achievement notification
+            if (completedTasksCount === 1) {
+                setTimeout(() => {
+                    showNotification('🏆 Conquista desbloqueada: Primeira Tarefa!', 'success', 'fas fa-trophy');
+                }, 2000);
+            }
+            
+            currentTask = null;
+        }
+        
+        function createCompletedTaskElement(task) {
+            const div = document.createElement('div');
+            div.className = 'task-card completed p-4';
+            
+            div.innerHTML = `
+                <div class="flex items-center justify-between mb-2">
+                    <h4 class="font-semibold text-gray-800">${task.title}</h4>
+                    <i class="fas fa-check-circle text-green-500"></i>
+                </div>
+                <p class="text-gray-600 text-sm mb-3">${task.description}</p>
+                <div class="flex items-center justify-between">
+                    <span class="text-sm text-gray-500">+${task.xp} XP ganhos</span>
+                    <span class="text-sm text-gray-500">Concluída às ${new Date().toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'})}</span>
+                </div>
+            `;
+            
+            return div;
+        }
+        
+        function runCode() {
+            const console = document.getElementById('console-output');
+            console.innerHTML = '<div>$ Executando código...</div>';
+            
+            setTimeout(() => {
+                console.innerHTML += '<div class="text-green-400">✓ Compilação bem-sucedida</div>';
+            }, 1000);
+            
+            setTimeout(() => {
+                console.innerHTML += '<div class="text-blue-400">ℹ Executando testes...</div>';
+            }, 2000);
+            
+            setTimeout(() => {
+                console.innerHTML += '<div class="text-green-400">✓ Todos os testes passaram</div>';
+                if (currentTask) {
+                    console.innerHTML += '<div class="text-yellow-400">🎉 Tarefa concluída com sucesso!</div>';
+                    setTimeout(completeTask, 1000);
+                }
+            }, 3500);
+        }
+        
+        function getAIHelp() {
+            addAISuggestion("🤖 Analisando seu código... Que tal adicionar validação de entrada para tornar o método mais robusto?");
+        }
+        
+        function getCodeSuggestion() {
+            const suggestions = [
+                "💡 Use Optional.ofNullable() para evitar NullPointerException",
+                "⚡ Considere usar Stream API para simplificar loops",
+                "🔒 Adicione @Transactional para operações de banco",
+                "🧪 Implemente testes unitários para este método",
+                "📝 Documente o método com JavaDoc",
+                "🔧 Use constantes em vez de strings literais"
+            ];
+            
+            const randomSuggestion = suggestions[Math.floor(Math.random() * suggestions.length)];
+            addAISuggestion(randomSuggestion);
+        }
+        
+        function addAISuggestion(suggestion) {
+            const container = document.getElementById('ai-suggestions');
+            const div = document.createElement('div');
+            div.className = 'p-3 bg-green-50 rounded-lg';
+            div.innerHTML = `<p class="text-sm text-gray-700">${suggestion}</p>`;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+        
+        function openAIChat() {
+            // Switch to AI helper section
+            document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('bg-slate-700', 'text-white'));
+            document.querySelectorAll('.nav-item').forEach(nav => nav.classList.add('text-gray-300'));
+            document.querySelector('[data-section="ai-helper"]').classList.add('bg-slate-700', 'text-white');
+            document.querySelector('[data-section="ai-helper"]').classList.remove('text-gray-300');
+            
+            document.querySelectorAll('.content-section').forEach(section => section.classList.add('hidden'));
+            document.getElementById('ai-helper-section').classList.remove('hidden');
+        }
+        
+        function askQuestion(question) {
+            document.getElementById('ai-input').value = question;
+            sendMessage();
+        }
+        
+        function sendMessage() {
+            const input = document.getElementById('ai-input');
+            const message = input.value.trim();
+            if (!message) return;
+            
+            const chatHistory = document.getElementById('ai-chat-history');
+            
+            // Add user message
+            const userDiv = document.createElement('div');
+            userDiv.className = 'flex items-start space-x-3 mb-4 justify-end';
+            userDiv.innerHTML = `
+                <div class="bg-blue-500 text-white rounded-lg p-3 max-w-md">
+                    <p class="text-sm">${message}</p>
+                </div>
+                <div class="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center">
+                    <i class="fas fa-user text-gray-600 text-sm"></i>
+                </div>
+            `;
+            chatHistory.appendChild(userDiv);
+            
+            // Show typing indicator
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'flex items-start space-x-3 mb-4';
+            typingDiv.innerHTML = `
+                <div class="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center">
+                    <i class="fas fa-robot text-white text-sm"></i>
+                </div>
+                <div class="bg-gray-100 rounded-lg p-3 max-w-md">
+                    <div class="typing-indicator">
+                        <span>JavaBot está digitando</span>
+                        <span class="animate-pulse">...</span>
+                    </div>
+                </div>
+            `;
+            chatHistory.appendChild(typingDiv);
+            
+            input.value = '';
+            chatHistory.scrollTop = chatHistory.scrollHeight;
+            
+            // Simulate AI response
+            setTimeout(() => {
+                chatHistory.removeChild(typingDiv);
+                
+                const aiResponse = generateAIResponse(message);
+                const aiDiv = document.createElement('div');
+                aiDiv.className = 'flex items-start space-x-3 mb-4';
+                aiDiv.innerHTML = `
+                    <div class="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center">
+                        <i class="fas fa-robot text-white text-sm"></i>
+                    </div>
+                    <div class="bg-blue-50 rounded-lg p-3 max-w-md">
+                        <p class="text-sm">${aiResponse}</p>
+                    </div>
+                `;
+                chatHistory.appendChild(aiDiv);
+                chatHistory.scrollTop = chatHistory.scrollHeight;
+            }, 2000);
+        }
+        
+        function generateAIResponse(message) {
+            const responses = {
+                'paginação': "Para implementar paginação no Spring, use Pageable como parâmetro no método do repository: `public Page<User> findAll(Pageable pageable)`. No controller, use `@PageableDefault(size = 20)` para definir valores padrão.",
+                'debug': "Para debuggar código Java eficientemente: 1) Use breakpoints no IDE, 2) Adicione logs estratégicos, 3) Valide inputs/outputs, 4) Use assertions em testes. Qual erro específico você está enfrentando?",
+                'validação': "As melhores práticas para validação em Java incluem: 1) Use Bean Validation (@Valid, @NotNull, @Size), 2) Valide na camada de entrada (controller), 3) Crie validators customizados quando necessário, 4) Retorne mensagens claras de erro.",
+                'spring': "O Spring Boot facilita muito o desenvolvimento! Algumas dicas: 1) Use @Autowired para injeção de dependência, 2) Configure application.properties, 3) Use @RestController para APIs REST, 4) Aproveite o starter-web, starter-data-jpa, etc.",
+                'teste': "Para testes unitários eficazes: 1) Use JUnit 5 + Mockito, 2) Siga o padrão Given-When-Then, 3) Mock apenas dependências externas, 4) Teste comportamentos, não implementação, 5) Mantenha alta cobertura (80%+)."
+            };
+            
+            const lowerMessage = message.toLowerCase();
+            for (const [key, response] of Object.entries(responses)) {
+                if (lowerMessage.includes(key)) {
+                    return response;
+                }
+            }
+            
+            // Default responses
+            const defaultResponses = [
+                "Interessante pergunta! Em Java, sempre considere as melhores práticas de Clean Code. Pode me dar mais detalhes sobre o contexto?",
+                "Ótima dúvida! Isso é fundamental no desenvolvimento Java. Vou te ajudar passo a passo. Primeiro, você já tentou alguma abordagem?",
+                "Essa é uma questão comum no desenvolvimento! No Spring Boot, geralmente resolvemos isso com annotations. Qual é o cenário específico?",
+                "Perfeito! Vamos resolver isso juntos. Em Java, temos várias formas de abordar esse problema. Você prefere uma solução mais simples ou mais robusta?"
+            ];
+            
+            return defaultResponses[Math.floor(Math.random() * defaultResponses.length)];
+        }
+        
+        function getMoreHelp() {
+            if (!currentTask) return;
+            
+            const helpModal = document.createElement('div');
+            helpModal.className = 'fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center';
+            helpModal.innerHTML = `
+                <div class="bg-white rounded-2xl p-6 max-w-2xl mx-4">
+                    <h3 class="text-xl font-bold mb-4">💡 Dica Detalhada da IA</h3>
+                    <div class="bg-blue-50 p-4 rounded-lg mb-4">
+                        <pre class="text-sm text-gray-800 whitespace-pre-wrap">${currentTask.solution}</pre>
+                    </div>
+                    <p class="text-gray-600 mb-4">Esta é uma implementação de referência. Tente implementar por conta própria primeiro!</p>
+                    <button onclick="this.parentElement.parentElement.remove()" class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600">
+                        Entendi!
+                    </button>
+                </div>
+            `;
+            document.body.appendChild(helpModal);
+        }
+        
+        function generateRandomTip() {
+            const tips = [
+                "💡 Dica: Use @Transactional(readOnly = true) para queries que apenas leem dados",
+                "⚡ Performance: IndexOf() é mais rápido que contains() para Strings grandes",
+                "🔒 Segurança: Sempre valide inputs do usuário na camada controller",
+                "🧪 Testes: Um bom teste deve ser Fast, Independent, Repeatable, Self-validating, Timely",
+                "📝 Clean Code: Métodos devem ter apenas uma responsabilidade (SRP)"
+            ];
+            
+            const randomTip = tips[Math.floor(Math.random() * tips.length)];
+            showNotification(randomTip, 'info', 'fas fa-lightbulb');
+        }
+        
+        function showNotification(message, type = 'info', icon = 'fas fa-info-circle') {
+            const notificationsContainer = document.getElementById('notifications');
+            const notification = document.createElement('div');
+            
+            const colors = {
+                success: 'bg-green-500',
+                error: 'bg-red-500',
+                warning: 'bg-yellow-500',
+                info: 'bg-blue-500'
+            };
+            
+            notification.className = `notification ${colors[type]} text-white p-4 rounded-lg shadow-lg max-w-sm`;
+            notification.innerHTML = `
+                <div class="flex items-center space-x-3">
+                    <i class="${icon}"></i>
+                    <span class="text-sm">${message}</span>
+                    <button onclick="this.parentElement.parentElement.remove()" class="ml-auto">
+                        <i class="fas fa-times text-sm opacity-75 hover:opacity-100"></i>
+                    </button>
+                </div>
+            `;
+            
+            notificationsContainer.appendChild(notification);
+            
+            // Auto remove after 5 seconds
+            setTimeout(() => {
+                if (notification.parentElement) {
+                    notification.remove();
+                }
+            }, 5000);
+        }
+    </script>
+</body>
+</html>
